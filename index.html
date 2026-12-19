@@ -2,30 +2,60 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<title>Cervello neurale</title>
+<title>Secondo cervello</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
-html,body{margin:0;height:100%;overflow:hidden;background:#05060d;font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#fff}
-#c{position:fixed;inset:0;width:100%;height:100%}
-#cam{position:fixed;left:14px;bottom:14px;width:200px;height:150px;border-radius:12px;border:1px solid #ffffff33;opacity:.85}
-#start{position:fixed;inset:0;display:flex;flex-direction:column;gap:16px;align-items:center;justify-content:center;background:#05060de6;z-index:5;text-align:center;padding:24px}
-#start h1{margin:0;font-size:28px;font-weight:600;letter-spacing:.01em}
-#start p{margin:0;max-width:440px;line-height:1.55;opacity:.75}
-button{font:600 18px system-ui,sans-serif;padding:14px 30px;border-radius:999px;border:0;background:#fff;color:#05060d;cursor:pointer}
-#msg{color:#ff9b9b;min-height:1.2em}
+:root{--ac:hsl(205 90% 60%)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#05060d;font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#dfe8ff}
+#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.lb{position:absolute;left:0;top:0;font-size:11px;white-space:nowrap;color:#cfe0ff;opacity:.7;text-shadow:0 0 6px #000,0 0 3px #000;will-change:transform}
+.lb.on{opacity:1;font-weight:700;color:#fff;font-size:13px}
+#side{position:fixed;left:0;top:0;bottom:0;width:min(300px,82vw);display:flex;flex-direction:column;background:#070a14d9;backdrop-filter:blur(10px);border-right:1px solid #ffffff14;z-index:3}
+#side h1{margin:0;padding:16px 16px 6px;font-size:17px;font-weight:650}
+#side .sub{padding:0 16px 10px;font-size:12px;opacity:.55}
+#q{margin:0 12px 8px;padding:9px 11px;border-radius:8px;border:1px solid #ffffff1f;background:#ffffff0d;color:inherit;font:inherit;font-size:13px}
+#list{flex:1;overflow:auto;padding:0 8px}
+.it{display:flex;justify-content:space-between;gap:8px;padding:8px 10px;margin:2px 0;border-radius:8px;font-size:13px;cursor:pointer}
+.it:hover{background:#ffffff0f}
+.it.on{background:color-mix(in srgb,var(--ac) 25%,transparent);box-shadow:inset 2px 0 var(--ac)}
+.it small{opacity:.5}
+#ed{padding:10px 12px;border-top:1px solid #ffffff14;display:none;flex-direction:column;gap:8px}
+#ed input,#ed textarea{width:100%;border-radius:8px;border:1px solid #ffffff1f;background:#ffffff0d;color:inherit;font:inherit;font-size:13px;padding:8px 10px}
+#ed input{font-weight:650}
+#ed textarea{height:130px;resize:vertical;line-height:1.5}
+.row{display:flex;gap:8px;padding:10px 12px}
+button{font:inherit;font-size:13px;font-weight:600;padding:9px 12px;border-radius:8px;border:0;cursor:pointer;background:#ffffff14;color:#fff}
+button:hover{background:#ffffff24}
+button.p{background:var(--ac);color:#04070f;flex:1}
+#bar{position:fixed;right:14px;top:14px;display:flex;gap:8px;z-index:3}
+#msg{position:fixed;right:14px;top:58px;max-width:300px;font-size:12px;color:#ffb3b3;z-index:3;text-align:right}
+#cam{position:fixed;right:14px;bottom:14px;width:200px;height:150px;border-radius:12px;border:1px solid #ffffff33;opacity:.85;display:none;z-index:3}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
+<div id="labels"></div>
+<div id="side">
+  <h1>Secondo cervello</h1>
+  <div class="sub"><span id="cnt"></span></div>
+  <input id="q" placeholder="Cerca una nota">
+  <div id="list"></div>
+  <div id="ed">
+    <input id="t" placeholder="Titolo">
+    <textarea id="x" placeholder="Scrivi qui. Collega altre note con [[Titolo]]"></textarea>
+    <button id="del">Elimina nota</button>
+  </div>
+  <div class="row"><button class="p" id="new">Nuova nota</button></div>
+</div>
+<div id="bar">
+  <button id="tg">Apri la rete</button>
+  <button id="hd">Attiva le mani</button>
+</div>
+<div id="msg"></div>
 <canvas id="cam" width="200" height="150"></canvas>
 <video id="v" playsinline muted style="display:none"></video>
-<div id="start">
-  <h1>Cervello neurale</h1>
-  <p>Due mani aperte e lontane: il cervello si espande in una rete di neuroni. Avvicinale: si richiude. Con una mano sola, il pinch (pollice e indice) lo rimpicciolisce. Muovere le mani lo ruota e cambia il colore.</p>
-  <button id="go">Avvia la camera</button>
-  <p id="msg"></p>
-  <p style="font-size:13px">F schermo intero · H nasconde l’anteprima</p>
-</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js"></script>
@@ -33,8 +63,25 @@ button{font:600 18px system-ui,sans-serif;padding:14px 30px;border-radius:999px;
 const $=id=>document.getElementById(id);
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const smooth=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
-const randn=()=>{let u=0,v=0;while(!u)u=Math.random();v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(6.2832*v)};
-function unit(){const x=randn(),y=randn(),z=randn(),l=Math.hypot(x,y,z)||1;return[x/l,y/l,z/l]}
+const randn=()=>{let u=0;while(!u)u=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(6.2832*Math.random())};
+const unit=()=>{const x=randn(),y=randn(),z=randn(),l=Math.hypot(x,y,z)||1;return[x/l,y/l,z/l]};
+const rng=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+
+/* ---------- dati: le note ---------- */
+const KEY='secondo-cervello-v1';
+let notes=[],nextId=1,sel=null,edges=[];
+function seed(){
+  const s=[
+   ['Benvenuto','Ogni nota è un nodo del cervello. Collega le note scrivendo [[Titolo]] nel testo. Prova: [[Idee]] e [[Obiettivi]].'],
+   ['Idee','Raccogli qui le idee grezze. Le migliori diventano [[Progetti]].'],
+   ['Progetti','Ogni progetto parte da un’idea e ha un [[Obiettivi]] chiaro.'],
+   ['Obiettivi','Cosa vuoi ottenere questa settimana? Collega le [[Cose da imparare]] che servono.'],
+   ['Cose da imparare','Appunti di studio e tutorial. Collegali ai [[Progetti]] a cui servono.'],
+   ['Persone','Chi ti aiuta o ti ispira. Collega ogni persona ai [[Progetti]] in cui è coinvolta.']];
+  s.forEach(([title,text])=>notes.push({id:nextId++,title,text}));
+}
+try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.notes){notes=d.notes;nextId=d.nextId}else seed()}catch(e){seed()}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({notes,nextId}))}catch(e){}};
 
 /* ---------- scena ---------- */
 const renderer=new THREE.WebGLRenderer({canvas:$('c'),antialias:true,alpha:true});
@@ -44,131 +91,166 @@ const camera=new THREE.PerspectiveCamera(50,1,0.1,100);camera.position.z=5.4;
 const group=new THREE.Group();scene.add(group);
 function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
-
-/* ---------- particelle: forma del cervello ---------- */
-const N=16000;
-const brain=new Float32Array(N*3),wide=new Float32Array(N*3),cur=new Float32Array(N*3);
-const delay=new Float32Array(N),phase=new Float32Array(N),shade=new Float32Array(N*3);
-for(let i=0;i<N;i++){
-  const q=Math.random();let x,y,z;const u=unit();
-  if(q<0.78){
-    const s=Math.random()<.5?-1:1;
-    let r=1-Math.pow(Math.random(),3)*0.25;
-    r+=0.045*(Math.sin(u[0]*9+u[1]*5)*Math.sin(u[2]*8-u[1]*4)+0.5*Math.sin(u[1]*14+u[2]*6));
-    x=s*0.55+u[0]*0.5*r;y=u[1]*0.72*r;z=u[2]*1.0*r;
-    if(y<-0.2)y=-0.2+(y+0.2)*0.55;
-  }else if(q<0.92){
-    let r=1-Math.pow(Math.random(),3)*0.2+0.05*Math.sin(u[1]*18);
-    x=u[0]*0.55*r;y=-0.55+u[1]*0.3*r;z=-0.75+u[2]*0.35*r;
-  }else{
-    const t=Math.random();x=randn()*0.09;y=-0.5-t*0.9;z=-0.25-t*0.15+randn()*0.09;
-  }
-  brain.set([x,y,z],i*3);
-  const w=unit(),d=1.2+Math.pow(Math.random(),0.6)*4.2;
-  wide.set([w[0]*d*1.5,w[1]*d,w[2]*d],i*3);
-  delay[i]=Math.random();phase[i]=Math.random()*6.283;
-  const b=0.45+Math.random()*0.55;shade.set([b,b,b],i*3);
-}
-cur.set(brain);
 function glow(){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');
   const gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'#fff');gr.addColorStop(.25,'#ffffffaa');gr.addColorStop(1,'#fff0');
   g.fillStyle=gr;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)}
-const geo=new THREE.BufferGeometry();
-geo.setAttribute('position',new THREE.BufferAttribute(cur,3));
-geo.setAttribute('color',new THREE.BufferAttribute(shade,3));
-const mat=new THREE.PointsMaterial({size:0.05,map:glow(),vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,sizeAttenuation:true});
+const tex=glow();
+
+/* polvere a forma di cervello */
+const N=9000,brain=new Float32Array(N*3),wide=new Float32Array(N*3),cur=new Float32Array(N*3),delay=new Float32Array(N),phase=new Float32Array(N),shade=new Float32Array(N*3);
+for(let i=0;i<N;i++){
+  const q=Math.random(),u=unit();let x,y,z;
+  if(q<0.78){const s=Math.random()<.5?-1:1;let r=1-Math.pow(Math.random(),3)*0.25;
+    r+=0.045*(Math.sin(u[0]*9+u[1]*5)*Math.sin(u[2]*8-u[1]*4)+0.5*Math.sin(u[1]*14+u[2]*6));
+    x=s*0.55+u[0]*0.5*r;y=u[1]*0.72*r;z=u[2]*r;if(y<-0.2)y=-0.2+(y+0.2)*0.55;
+  }else if(q<0.92){const r=1-Math.pow(Math.random(),3)*0.2+0.05*Math.sin(u[1]*18);x=u[0]*0.55*r;y=-0.55+u[1]*0.3*r;z=-0.75+u[2]*0.35*r}
+  else{const t=Math.random();x=randn()*0.09;y=-0.5-t*0.9;z=-0.25-t*0.15+randn()*0.09}
+  brain.set([x,y,z],i*3);
+  const w=unit(),d=1.2+Math.pow(Math.random(),0.6)*4.2;wide.set([w[0]*d*1.5,w[1]*d,w[2]*d],i*3);
+  delay[i]=Math.random();phase[i]=Math.random()*6.283;const b=0.4+Math.random()*0.5;shade.set([b,b,b],i*3);
+}
+cur.set(brain);
+const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(cur,3));geo.setAttribute('color',new THREE.BufferAttribute(shade,3));
+const mat=new THREE.PointsMaterial({size:0.045,map:tex,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
 group.add(new THREE.Points(geo,mat));
 
-/* ---------- rete di neuroni (linee) ---------- */
-const NODES=420,K=3,pairs=[];
-for(let a=0;a<NODES;a++){
-  const d=[];for(let b=0;b<NODES;b++){if(a===b)continue;
-    const dx=brain[a*3]-brain[b*3],dy=brain[a*3+1]-brain[b*3+1],dz=brain[a*3+2]-brain[b*3+2];d.push([dx*dx+dy*dy+dz*dz,b])}
-  d.sort((p,q)=>p[0]-q[0]);for(let k=0;k<K;k++)pairs.push([a,d[k][1]]);
-}
-const lpos=new Float32Array(pairs.length*6);
-const lgeo=new THREE.BufferGeometry();lgeo.setAttribute('position',new THREE.BufferAttribute(lpos,3));
-const lmat=new THREE.LineBasicMaterial({transparent:true,opacity:.2,depthWrite:false,blending:THREE.AdditiveBlending});
-group.add(new THREE.LineSegments(lgeo,lmat));
+/* rete decorativa leggera */
+const DN=300,dpairs=[];
+for(let a=0;a<DN;a++){const d=[];for(let b=0;b<DN;b++){if(a===b)continue;const dx=brain[a*3]-brain[b*3],dy=brain[a*3+1]-brain[b*3+1],dz=brain[a*3+2]-brain[b*3+2];d.push([dx*dx+dy*dy+dz*dz,b])}
+  d.sort((p,q)=>p[0]-q[0]);dpairs.push([a,d[0][1]],[a,d[1][1]])}
+const dpos=new Float32Array(dpairs.length*6),dgeo=new THREE.BufferGeometry();dgeo.setAttribute('position',new THREE.BufferAttribute(dpos,3));
+const dmat=new THREE.LineBasicMaterial({transparent:true,opacity:.08,depthWrite:false,blending:THREE.AdditiveBlending});
+group.add(new THREE.LineSegments(dgeo,dmat));
 
-/* ---------- stato e gesti ---------- */
-const S={expand:0,scale:1,ry:0,rx:0,hue:.58};
-const T={expand:0,scale:1,ry:0,rx:0,hue:.58};
-let lastSeen=0;
-function palm(h){return{x:1-h[9].x,y:h[9].y}}
-function openness(h){const sz=Math.hypot(h[0].x-h[9].x,h[0].y-h[9].y)||1;
-  return clamp((Math.hypot(h[4].x-h[8].x,h[4].y-h[8].y)/sz-0.25)/0.9,0,1)}
-function onResults(res){
-  const hs=res.multiHandLandmarks||[];
-  const cg=$('cam').getContext('2d');cg.save();cg.scale(-1,1);cg.drawImage(res.image,-200,0,200,150);cg.restore();
-  cg.fillStyle='#7df';for(const h of hs)for(const p of h){cg.beginPath();cg.arc((1-p.x)*200,p.y*150,2,0,6.3);cg.fill()}
-  if(!hs.length)return;
-  lastSeen=performance.now();
-  if(hs.length>=2){
-    const a=palm(hs[0]),b=palm(hs[1]);
-    const d=Math.hypot((a.x-b.x)*1.33,a.y-b.y),mx=(a.x+b.x)/2,my=(a.y+b.y)/2;
-    T.expand=smooth(0.3,0.85,d);T.scale=0.75+d*1.0;
-    T.ry=(mx-0.5)*3;T.rx=(my-0.5)*1.4;T.hue=0.55+(mx-0.5)*0.9;
-  }else{
-    const p=palm(hs[0]),o=openness(hs[0]);
-    T.expand=o*0.55;T.scale=0.7+o*0.6;
-    T.ry=(p.x-0.5)*3;T.rx=(p.y-0.5)*1.4;T.hue=0.55+(p.x-0.5)*0.9;
-  }
+/* nodi = note vere */
+const CAP=300,ECAP=900;
+const npos=new Float32Array(CAP*3),ncol=new Float32Array(CAP*3);
+const ngeo=new THREE.BufferGeometry();ngeo.setAttribute('position',new THREE.BufferAttribute(npos,3));ngeo.setAttribute('color',new THREE.BufferAttribute(ncol,3));
+const nmat=new THREE.PointsMaterial({size:0.22,map:tex,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
+const npts=new THREE.Points(ngeo,nmat);npts.frustumCulled=false;group.add(npts);
+const epos=new Float32Array(ECAP*6),ecol=new Float32Array(ECAP*6);
+const egeo=new THREE.BufferGeometry();egeo.setAttribute('position',new THREE.BufferAttribute(epos,3));egeo.setAttribute('color',new THREE.BufferAttribute(ecol,3));
+const emat=new THREE.LineBasicMaterial({transparent:true,opacity:.9,vertexColors:true,depthWrite:false,blending:THREE.AdditiveBlending});
+const elines=new THREE.LineSegments(egeo,emat);elines.frustumCulled=false;group.add(elines);
+
+const place={};
+function ensure(n){if(place[n.id])return place[n.id];
+  const r=rng(n.id*9973+7),k=Math.floor(r()*N)*3,w=unit(),d=1.6+r()*1.8;
+  return place[n.id]={b:[brain[k],brain[k+1],brain[k+2]],w:[w[0]*d*1.5,w[1]*d,w[2]*d]}}
+
+/* ---------- interfaccia: elenco, editor, collegamenti ---------- */
+const labels=$('labels');let labEls=[];
+function parseEdges(){
+  const idx={};notes.forEach((n,i)=>idx[n.title.trim().toLowerCase()]=i);
+  const set=new Set();edges=[];
+  notes.forEach((n,i)=>{for(const m of n.text.matchAll(/\[\[([^\]]+)\]\]/g)){
+    const j=idx[m[1].trim().toLowerCase()];if(j!==undefined&&j!==i){const key=Math.min(i,j)+'-'+Math.max(i,j);if(!set.has(key)&&edges.length<ECAP){set.add(key);edges.push([i,j])}}}});
 }
+function degree(i){return edges.filter(e=>e[0]===i||e[1]===i).length}
+function rebuild(){
+  notes=notes.slice(0,CAP);parseEdges();
+  labels.innerHTML='';labEls=notes.map(n=>{const d=document.createElement('div');d.className='lb';d.textContent=n.title||'Senza titolo';labels.appendChild(d);return d});
+  notes.forEach(ensure);renderList();
+  $('cnt').textContent=notes.length+' note, '+edges.length+' collegamenti';
+}
+function renderList(){
+  const q=$('q').value.trim().toLowerCase(),L=$('list');L.innerHTML='';
+  notes.forEach((n,i)=>{if(q&&!(n.title+' '+n.text).toLowerCase().includes(q))return;
+    const d=document.createElement('div');d.className='it'+(n.id===sel?' on':'');
+    d.innerHTML='<span></span><small>'+degree(i)+'</small>';d.firstChild.textContent=n.title||'Senza titolo';
+    d.onclick=()=>select(n.id);L.appendChild(d)});
+}
+function select(id){sel=id;const n=notes.find(x=>x.id===id);
+  $('ed').style.display=n?'flex':'none';if(n){$('t').value=n.title;$('x').value=n.text}renderList()}
+$('t').oninput=()=>{const n=notes.find(x=>x.id===sel);if(!n)return;n.title=$('t').value;save();rebuild()};
+$('x').oninput=()=>{const n=notes.find(x=>x.id===sel);if(!n)return;n.text=$('x').value;save();rebuild()};
+$('q').oninput=renderList;
+$('new').onclick=()=>{const n={id:nextId++,title:'Nuova nota',text:''};notes.push(n);save();rebuild();select(n.id);$('t').focus();$('t').select()};
+$('del').onclick=()=>{notes=notes.filter(n=>n.id!==sel);sel=null;save();rebuild();select(null)};
+rebuild();select(null);
+
+/* ---------- stato, gesti, mouse ---------- */
+const S={expand:0,scale:1,ry:0,rx:0,hue:.58},T={expand:0,scale:1,ry:0,rx:0,hue:.58};
+let lastSeen=0,manual=false,dragY=0,dragX=0,zoom=1;
+$('tg').onclick=()=>{manual=!manual;$('tg').textContent=manual?'Chiudi la rete':'Apri la rete'};
+const cv=$('c');let down=null;
+cv.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,px:e.clientX,py:e.clientY};cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(!down)return;dragY+=(e.clientX-down.px)*0.006;dragX+=(e.clientY-down.py)*0.006;down.px=e.clientX;down.py=e.clientY});
+cv.addEventListener('pointerup',e=>{if(down&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<5)pick(e.clientX,e.clientY);down=null});
+cv.addEventListener('wheel',e=>{zoom=clamp(zoom*(1-e.deltaY*0.001),0.5,2.6)},{passive:true});
+const proj=new THREE.Vector3(),scr=[];
+function pick(px,py){let best=-1,bd=28;scr.forEach((p,i)=>{if(!p)return;const d=Math.hypot(p[0]-px,p[1]-py);if(d<bd){bd=d;best=i}});if(best>=0)select(notes[best].id)}
+
+const palm=h=>({x:1-h[9].x,y:h[9].y});
+function openness(h){const sz=Math.hypot(h[0].x-h[9].x,h[0].y-h[9].y)||1;return clamp((Math.hypot(h[4].x-h[8].x,h[4].y-h[8].y)/sz-0.25)/0.9,0,1)}
+function onResults(res){
+  const hs=res.multiHandLandmarks||[],cg=$('cam').getContext('2d');
+  cg.save();cg.scale(-1,1);cg.drawImage(res.image,-200,0,200,150);cg.restore();
+  cg.fillStyle='#7df';for(const h of hs)for(const p of h){cg.beginPath();cg.arc((1-p.x)*200,p.y*150,2,0,6.3);cg.fill()}
+  if(!hs.length)return;lastSeen=performance.now();
+  if(hs.length>=2){const a=palm(hs[0]),b=palm(hs[1]),d=Math.hypot((a.x-b.x)*1.33,a.y-b.y),mx=(a.x+b.x)/2,my=(a.y+b.y)/2;
+    T.expand=smooth(0.3,0.85,d);T.scale=0.75+d;T.ry=(mx-0.5)*3;T.rx=(my-0.5)*1.4;T.hue=0.55+(mx-0.5)*0.9}
+  else{const p=palm(hs[0]),o=openness(hs[0]);T.expand=o*0.55;T.scale=0.7+o*0.6;T.ry=(p.x-0.5)*3;T.rx=(p.y-0.5)*1.4;T.hue=0.55+(p.x-0.5)*0.9}
+}
+$('hd').onclick=async()=>{
+  const msg=$('msg');msg.textContent='';
+  if(typeof Hands==='undefined'){msg.textContent='Libreria di tracciamento non caricata: controlla internet e ricarica.';return}
+  try{const v=$('v');
+    v.srcObject=await navigator.mediaDevices.getUserMedia({video:{width:640,height:480,facingMode:'user'},audio:false});await v.play();
+    const hands=new Hands({locateFile:f=>`https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/${f}`});
+    hands.setOptions({maxNumHands:2,modelComplexity:1,minDetectionConfidence:.6,minTrackingConfidence:.5});hands.onResults(onResults);
+    $('cam').style.display='block';$('hd').style.display='none';
+    (async function pump(){if(v.readyState>=2)await hands.send({image:v});requestAnimationFrame(pump)})();
+  }catch(e){msg.textContent='Camera non accessibile: consenti l’accesso nelle impostazioni del browser.'}
+};
+addEventListener('keydown',e=>{if(/INPUT|TEXTAREA/.test(e.target.tagName))return;
+  if(e.key==='f'||e.key==='F')document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
+  if(e.key==='h'||e.key==='H'){const c=$('cam');if(c.style.display!=='none')c.style.display='none';else if($('hd').style.display==='none')c.style.display='block'}});
 
 /* ---------- ciclo di rendering ---------- */
-let t0=performance.now();
+const t0=performance.now(),col=new THREE.Color();
 function frame(){
   const now=performance.now(),t=(now-t0)/1000;
-  if(now-lastSeen>600){T.expand=0;T.scale=1;T.rx=0;T.ry=S.ry;}
-  const k=0.07;
-  for(const key in S)S[key]+=(T[key]-S[key])*k;
-  const ex=S.expand;
-  for(let i=0;i<N;i++){
-    const e=smooth(0,1,clamp(ex*1.5-delay[i]*0.5,0,1)),j=i*3;
-    const sh=Math.sin(t*1.4+phase[i])*0.012*(1+e*3);
-    cur[j]=brain[j]+(wide[j]-brain[j])*e+sh;
-    cur[j+1]=brain[j+1]+(wide[j+1]-brain[j+1])*e+Math.cos(t*1.2+phase[i])*0.012*(1+e*3);
-    cur[j+2]=brain[j+2]+(wide[j+2]-brain[j+2])*e+sh;
-  }
+  if(now-lastSeen>600){T.expand=manual?0.9:0;T.scale=1;T.rx=0;T.ry=S.ry;}
+  for(const k in S)S[k]+=(T[k]-S[k])*0.07;
+  const ex=S.expand,hue=((S.hue%1)+1)%1;
+  for(let i=0;i<N;i++){const e=smooth(0,1,clamp(ex*1.5-delay[i]*0.5,0,1)),j=i*3,a=1+e*3;
+    cur[j]=brain[j]+(wide[j]-brain[j])*e+Math.sin(t*1.4+phase[i])*0.012*a;
+    cur[j+1]=brain[j+1]+(wide[j+1]-brain[j+1])*e+Math.cos(t*1.2+phase[i])*0.012*a;
+    cur[j+2]=brain[j+2]+(wide[j+2]-brain[j+2])*e+Math.sin(t*1.4+phase[i])*0.012*a}
   geo.attributes.position.needsUpdate=true;
-  for(let p=0;p<pairs.length;p++){
-    const a=pairs[p][0]*3,b=pairs[p][1]*3,o=p*6;
-    lpos[o]=cur[a];lpos[o+1]=cur[a+1];lpos[o+2]=cur[a+2];
-    lpos[o+3]=cur[b];lpos[o+4]=cur[b+1];lpos[o+5]=cur[b+2];
-  }
-  lgeo.attributes.position.needsUpdate=true;
-  lmat.opacity=0.16+0.3*ex;
-  const hue=((S.hue%1)+1)%1;
-  mat.color.setHSL(hue,0.9,0.58);lmat.color.setHSL((hue+0.08)%1,0.9,0.6);
-  mat.size=0.045+0.03*ex;
-  group.scale.setScalar(S.scale);
-  group.rotation.y=S.ry+t*0.12;group.rotation.x=S.rx;
-  document.body.style.background=`radial-gradient(circle at 50% 55%,hsl(${hue*360} 65% ${12+ex*5}%),#05060d 72%)`;
-  renderer.render(scene,camera);
-  requestAnimationFrame(frame);
+  for(let p=0;p<dpairs.length;p++){const a=dpairs[p][0]*3,b=dpairs[p][1]*3,o=p*6;
+    dpos[o]=cur[a];dpos[o+1]=cur[a+1];dpos[o+2]=cur[a+2];dpos[o+3]=cur[b];dpos[o+4]=cur[b+1];dpos[o+5]=cur[b+2]}
+  dgeo.attributes.position.needsUpdate=true;dmat.opacity=0.07+0.18*ex;
+  mat.color.setHSL(hue,0.9,0.55);dmat.color.setHSL((hue+0.08)%1,0.9,0.6);mat.size=0.04+0.025*ex;
+
+  /* nodi e collegamenti reali */
+  const ne=smooth(0,1,clamp(ex*1.5-0.25,0,1)),nb=new Set();
+  const si=notes.findIndex(n=>n.id===sel);
+  edges.forEach(([a,b])=>{if(a===si)nb.add(b);if(b===si)nb.add(a)});
+  notes.forEach((n,i)=>{const p=place[n.id],o=i*3;
+    npos[o]=p.b[0]+(p.w[0]-p.b[0])*ne;npos[o+1]=p.b[1]+(p.w[1]-p.b[1])*ne;npos[o+2]=p.b[2]+(p.w[2]-p.b[2])*ne;
+    if(i===si)col.setRGB(1,1,1);else if(nb.has(i))col.setHSL((hue+0.12)%1,1,0.7);else col.setHSL(hue,0.9,0.5);
+    ncol[o]=col.r;ncol[o+1]=col.g;ncol[o+2]=col.b});
+  ngeo.setDrawRange(0,notes.length);ngeo.attributes.position.needsUpdate=true;ngeo.attributes.color.needsUpdate=true;
+  edges.forEach(([a,b],k)=>{const o=k*6,rel=a===si||b===si;
+    epos.set([npos[a*3],npos[a*3+1],npos[a*3+2],npos[b*3],npos[b*3+1],npos[b*3+2]],o);
+    col.setHSL(hue,0.9,rel?0.8:0.32);ecol.set([col.r,col.g,col.b,col.r,col.g,col.b],o)});
+  egeo.setDrawRange(0,edges.length*2);egeo.attributes.position.needsUpdate=true;egeo.attributes.color.needsUpdate=true;
+
+  group.scale.setScalar(S.scale*zoom);group.rotation.y=S.ry+dragY+t*0.1;group.rotation.x=S.rx+dragX;
+  group.updateMatrixWorld();
+  scr.length=0;
+  notes.forEach((n,i)=>{proj.set(npos[i*3],npos[i*3+1],npos[i*3+2]).applyMatrix4(group.matrixWorld).project(camera);
+    const L=labEls[i];if(!L)return;
+    if(proj.z>1){L.style.display='none';scr[i]=null;return}
+    const x=(proj.x+1)/2*innerWidth,y=(1-proj.y)/2*innerHeight;scr[i]=[x,y];
+    L.style.display='block';L.style.transform=`translate(${x+10}px,${y-7}px)`;L.className='lb'+(i===si||nb.has(i)?' on':'')});
+  document.documentElement.style.setProperty('--ac',`hsl(${hue*360} 85% 60%)`);
+  document.body.style.background=`radial-gradient(circle at 58% 52%,hsl(${hue*360} 65% ${11+ex*5}%),#05060d 72%)`;
+  renderer.render(scene,camera);requestAnimationFrame(frame);
 }
 frame();
-
-/* ---------- camera + tracciamento ---------- */
-$('go').onclick=async()=>{
-  const msg=$('msg');msg.textContent='';
-  if(typeof Hands==='undefined'){msg.textContent='Libreria di tracciamento non caricata: controlla la connessione internet e ricarica la pagina.';return}
-  try{
-    const v=$('v');
-    v.srcObject=await navigator.mediaDevices.getUserMedia({video:{width:640,height:480,facingMode:'user'},audio:false});
-    await v.play();
-    const hands=new Hands({locateFile:f=>`https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/${f}`});
-    hands.setOptions({maxNumHands:2,modelComplexity:1,minDetectionConfidence:.6,minTrackingConfidence:.5});
-    hands.onResults(onResults);
-    $('start').style.display='none';
-    (async function pump(){if(v.readyState>=2)await hands.send({image:v});requestAnimationFrame(pump)})();
-  }catch(e){msg.textContent='Non riesco ad accedere alla camera: consenti l’accesso nelle impostazioni del browser e riprova.'}
-};
-addEventListener('keydown',e=>{
-  if(e.key==='f'||e.key==='F'){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}
-  if(e.key==='h'||e.key==='H'){const c=$('cam');c.style.display=c.style.display==='none'?'block':'none'}
-});
 </script>
 </body>
 </html>
