@@ -243,7 +243,7 @@ function frame(){
   T.expand=manual?0.9:hexp;
   for(const k in S)S[k]+=(T[k]-S[k])*0.07;
   const ex=S.expand,hue=((S.hue%1)+1)%1;
-  hover=-1;if(hoverPos){let bd=40;scr.forEach((q,i)=>{if(!q)return;const d=Math.hypot(q[0]-hoverPos.x,q[1]-hoverPos.y);if(d<bd){bd=d;hover=i}} I)}
+  hover=-1;if(hoverPos){let bd=40;scr.forEach((q,i)=>{if(!q)return;const d=Math.hypot(q[0]-hoverPos.x,q[1]-hoverPos.y);if(d<bd){bd=d;hover=i}})}
   for(let i=0;i<N;i++){const e=smooth(0,1,clamp(ex*1.5-delay[i]*0.5,0,1)),j=i*3,a=1+e*3;
     cur[j]=brain[j]+(wide[j]-brain[j])*e+Math.sin(t*1.4+phase[i])*0.012*a;
     cur[j+1]=brain[j+1]+(wide[j+1]-brain[j+1])*e+Math.cos(t*1.2+phase[i])*0.012*a;
