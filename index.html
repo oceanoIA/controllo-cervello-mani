@@ -146,7 +146,7 @@ vec4 mv=modelViewMatrix*vec4(p,1.);gl_PointSize=uSize*uPR*(uH*.5)/(-mv.z);gl_Pos
 const dust=new THREE.Points(geo,dustMat);dust.frustumCulled=false;group.add(dust);
 const CAP=300,ECAP=900,npos=new Float32Array(CAP*3),ncol=new Float32Array(CAP*3),epos=new Float32Array(ECAP*6),ecol=new Float32Array(ECAP*6);
 const ngeo=new THREE.BufferGeometry();ngeo.setAttribute('position',new THREE.BufferAttribute(npos,3));ngeo.setAttribute('color',new THREE.BufferAttribute(ncol,3));
-const npts=new THREE.Points(ngeo,new THREE.PointsMaterial({size:0.22,map:tex,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));npts.frustumCulled=false;group.add(npts);
+const npts=new THREE.Points(ngeo,new THREE.PointsMaterial({size:0.3,map:tex,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));npts.frustumCulled=false;group.add(npts);
 const egeo=new THREE.BufferGeometry();egeo.setAttribute('position',new THREE.BufferAttribute(epos,3));egeo.setAttribute('color',new THREE.BufferAttribute(ecol,3));
 const el=new THREE.LineSegments(egeo,new THREE.LineBasicMaterial({transparent:true,opacity:.9,vertexColors:true,depthWrite:false,blending:THREE.AdditiveBlending}));el.frustumCulled=false;group.add(el);
 
@@ -202,10 +202,10 @@ $('fs').onclick=()=>document.fullscreenElement?document.exitFullscreen():documen
 rebuild();load(false);
 
 /* ---------- stato, mouse, mani ---------- */
-let ex=0,exT=0,dragY=0,dragX=0,zoom=1,hover=-1,hoverPos=null,down=null,handsOn=false,hcount=0;
+let hoverMem={i:-1,t:0},ex=0,exT=0,dragY=0,dragX=0,zoom=1,hover=-1,hoverPos=null,down=null,handsOn=false,hcount=0;
 document.querySelectorAll('#seg button').forEach(b=>b.onclick=()=>{exT=+b.dataset.s});
 const cv=$('c'),scr=[];
-function pick(px,py){let best=-1,bd=handsOn?46:30;scr.forEach((p,i)=>{if(!p)return;const d=Math.hypot(p[0]-px,p[1]-py);if(d<bd){bd=d;best=i}});if(best>=0)select(items[best].id)}
+function pick(px,py){let best=-1,bd=handsOn?52:38;scr.forEach((p,i)=>{if(!p)return;const d=Math.hypot(p[0]-px,p[1]-py);if(d<bd){bd=d;best=i}});if(best>=0)select(items[best].id)}
 cv.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,px:e.clientX,py:e.clientY};cv.setPointerCapture(e.pointerId)});
 cv.addEventListener('pointermove',e=>{if(down){dragY+=(e.clientX-down.px)*0.006;dragX+=(e.clientY-down.py)*0.006;down.px=e.clientX;down.py=e.clientY}else hoverPos={x:e.clientX,y:e.clientY}});
 cv.addEventListener('pointerup',e=>{if(down&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<5)pick(e.clientX,e.clientY);down=null});
@@ -230,18 +230,22 @@ function onResults(res){
     if(wp!==pinch){if(++pc>=2){pinch=wp;pc=0}}else pc=0;
     if(wz!==zm){if(++zc>=2){zm=wz;zc=0}}else zc=0;
     const [tx0,ty0]=mapP(h[8]),[bx,by]=mapP(h[5]);let dx=tx0-bx,dy=ty0-by;const L=Math.hypot(dx,dy)||1;dx/=L;dy/=L;
-    const len=clamp(innerHeight*0.13,70,150),tx=sm(old.tx,tx0),ty=sm(old.ty,ty0),x=sm(old.x,clamp(tx0+dx*len,0,innerWidth)),y=sm(old.y,clamp(ty0+dy*len,0,innerHeight));
+    const len=clamp(innerHeight*0.13,70,150),tx=sm(old.tx,tx0),ty=sm(old.ty,ty0),rx=sm(old.rx,clamp(tx0+dx*len,0,innerWidth)),ry=sm(old.ry,clamp(ty0+dy*len,0,innerHeight));
+    const hist=(old.hist||[]).concat([[rx,ry]]).slice(-6);let anchor=old.anchor;
+    if(pinch&&!old.pinch){const k=hist[Math.max(0,hist.length-4)];anchor={ax:k[0],ay:k[1],rx0:rx,ry0:ry}}
+    if(!pinch)anchor=null;
+    const x=anchor?anchor.ax+(rx-anchor.rx0):rx,y=anchor?anchor.ay+(ry-anchor.ry0):ry;
     if(zm&&old.zm&&old.y!==undefined)zoom=clamp(zoom*(1+(old.y-y)*0.006),0.5,2.6);
-    hp[i]={pinch,zm,pc,zc,vis:true,x,y,tx,ty};HC[i].style.left=x+'px';HC[i].style.top=y+'px';HC[i].className='hc'+(pinch?' p':'')});
+    hp[i]={pinch,zm,pc,zc,wp,vis:true,x,y,rx,ry,tx,ty,hist,anchor};HC[i].style.left=x+'px';HC[i].style.top=y+'px';HC[i].className='hc'+(pinch?' p':'')});
   for(let i=hs.length;i<2;i++)hp[i]={pinch:false,zm:false};
   if(hs.length===2&&hp[0].pinch&&hp[1].pinch){
     const d=Math.hypot(hp[0].x-hp[1].x,hp[0].y-hp[1].y);if(!zref)zref={d,e:exT};
     exT=clamp(zref.e+(d/zref.d-1)*1.1,0,1);grab=null;hoverPos=null;
   }else{zref=null;const idx=hp.findIndex((q,i)=>i<hs.length&&q.pinch);
     if(idx>=0){const q=hp[idx];hoverPos=null;
-      if(!grab)grab={x:q.x,y:q.y,t:now,moved:0};
-      else{dragY+=(q.x-grab.x)*0.008;dragX+=(q.y-grab.y)*0.008;grab.moved+=Math.hypot(q.x-grab.x,q.y-grab.y);grab.x=q.x;grab.y=q.y}
-    }else{if(grab){if(now-grab.t<450&&grab.moved<30)clickAt(grab.x,grab.y);grab=null}hoverPos={x:hp[0].x,y:hp[0].y}}}
+      if(!grab)grab={x:q.x,y:q.y,x0:q.x,y0:q.y,t:now,moved:0,target:(performance.now()-hoverMem.t<500?hoverMem.i:-1)};
+      else if(q.wp){const mx=q.x-grab.x,my=q.y-grab.y;grab.moved=Math.hypot(q.x-grab.x0,q.y-grab.y0);if(grab.moved>30){dragY+=mx*0.008;dragX+=my*0.008}grab.x=q.x;grab.y=q.y}
+    }else{if(grab){if(now-grab.t<800&&grab.moved<75){if(grab.target>=0&&items[grab.target])select(items[grab.target].id);else clickAt(grab.x,grab.y)}grab=null}hoverPos={x:hp[0].x,y:hp[0].y}}}
 }
 $('hd2').onclick=async()=>{const msg=$('msg');msg.textContent='';
   if(typeof Hands==='undefined'){msg.textContent='Libreria di tracciamento non caricata: controlla internet e ricarica.';return}
@@ -298,11 +302,12 @@ function frame(){
     document.querySelectorAll('#seg button').forEach((b,i)=>b.classList.toggle('on',i===sg));statTxt()}
   const U=dustMat.uniforms;U.uS1.value=s1;U.uS2.value=s2;U.uT.value=t;U.uH.value=innerHeight;U.uOp.value=1-0.88*smooth(0.55,1,ex);U.uSize.value=0.032+0.012*s1-0.01*e2;
 
-  hover=-1;if(hoverPos){let bd=handsOn?46:36;scr.forEach((q,i)=>{if(!q)return;const d=Math.hypot(q[0]-hoverPos.x,q[1]-hoverPos.y);if(d<bd){bd=d;hover=i}})}
+  hover=-1;if(hoverPos){let bd=handsOn?52:40;scr.forEach((q,i)=>{if(!q)return;const d=Math.hypot(q[0]-hoverPos.x,q[1]-hoverPos.y);if(d<bd){bd=d;hover=i}})}
+  if(hover>=0)hoverMem={i:hover,t:nowT};
   const si=items.findIndex(n=>n.id===sel),nb=new Set();edges.forEach(([a,b])=>{if(a===si)nb.add(b);if(b===si)nb.add(a)});
   const key=ex.toFixed(4)+'|'+si+'|'+hover+'|'+rbc,dirty=key!==lastKey;lastKey=key;
   if(dirty){items.forEach((n,i)=>{const o=i*3;for(let k=0;k<3;k++)npos[o+k]=mix(mix(A[i][k],B[i][k],cs),C[i][k],e2);
-    const h=hueOf(n.group);if(i===si)col.setRGB(1,1,1);else if(i===hover)col.setHSL(h,1,0.88);else if(nb.has(i))col.setHSL(h,1,0.75);else col.setHSL(h,0.9,0.56+0.2*n.w);
+    const h=hueOf(n.group);if(i===si)col.setRGB(1,1,1);else if(i===hover)col.setHSL(h,1,0.88);else if(nb.has(i))col.setHSL(h,1,0.75);else col.setHSL(h,0.9,0.62+0.18*n.w);
     ncol.set([col.r,col.g,col.b],o)});
   ngeo.setDrawRange(0,items.length);ngeo.attributes.position.needsUpdate=true;ngeo.attributes.color.needsUpdate=true;
   edges.forEach(([a,b],k)=>{const rel=a===si||b===si;col.setHSL(0.55,0.9,rel?0.85:0.3);
