@@ -41,8 +41,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000;color:#f2f6ff;fon
 #hint{left:calc(50% + 150px);transform:translateX(-50%);bottom:16px;font-size:12px;display:none;padding:9px 16px;border-radius:999px;white-space:nowrap;opacity:.85}
 #msg{position:fixed;right:20px;top:70px;max-width:300px;font-size:12px;color:#ffb3b3;z-index:4;text-align:right}
 #cam{right:14px;top:70px;width:200px;height:150px;border-radius:20px;display:none;overflow:hidden;padding:0}
-.hc{position:fixed;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:1.5px solid rgba(255,255,255,.9);box-shadow:0 0 16px rgba(120,220,255,.6),inset 0 0 10px rgba(120,220,255,.35);pointer-events:none;z-index:9;display:none;transition:transform .1s,background .1s}
-.hc.p{transform:scale(.5);background:rgba(160,235,255,.85)}
+.hc{position:fixed;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#fff;box-shadow:0 0 14px rgba(120,220,255,.95),0 0 0 7px rgba(255,255,255,.14);pointer-events:none;z-index:9;display:none;transition:transform .1s,background .1s,box-shadow .1s}
+.hc.p{transform:scale(.62);background:#9ff0ff;box-shadow:0 0 20px rgba(120,230,255,1),0 0 0 9px rgba(120,230,255,.25)}
 @media(max-width:800px){#seg,#hint,#toast{left:50%}}
 </style>
 </head>
@@ -60,7 +60,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000;color:#f2f6ff;fon
 <section id="card" class="glass"><div class="chip" id="cg"></div><h2 id="ct"></h2><p id="cx"></p>
   <div style="display:flex;gap:8px"><button class="b a" id="cu" style="flex:1">Apri la fonte</button><button class="b" id="cl" style="flex:1">Chiudi</button></div></section>
 <div id="toast" class="glass"></div>
-<div id="hint" class="glass">Indice+pollice: clic e trascina · Medio+pollice: zoom su e giù · Due mani che pizzicano: apri e chiudi i dati</div>
+<div id="hint" class="glass">Punta con l’indice · Pizzica: clic e trascina · Medio+pollice: zoom · Due mani che pizzicano: apri e chiudi</div>
 <div id="stat"></div><div id="msg"></div>
 <canvas id="cam" class="glass" width="200" height="150"></canvas><video id="v" playsinline muted style="display:none"></video>
 
@@ -75,7 +75,7 @@ const unit=()=>{const x=randn(),y=randn(),z=randn(),l=Math.hypot(x,y,z)||1;retur
 const rng=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 
 /* ---------- dati veri ---------- */
-const HUE={NASA:.6,Asteroidi:.74,Terra:.47,Meteo:.54,Terremoti:.07,'Hacker News':.93,Wikipedia:.14,Esempio:.58};
+const HUE={Terra:.48,Meteo:.53,NASA:.58,Wikipedia:.63,Asteroidi:.7,'Hacker News':.77,Terremoti:.85,Esempio:.58};
 const hueOf=g=>HUE[g]??.58;
 const j=async u=>{const r=await fetch(u);if(!r.ok)throw new Error(r.status);return r.json()};
 const dayStr=o=>new Date(Date.now()+o*864e5).toISOString().slice(0,10);
@@ -86,7 +86,7 @@ const LOAD={
  Asteroidi:async()=>{const d=dayStr(0),r=await j(`https://api.nasa.gov/neo/rest/v1/feed?start_date=${d}&end_date=${d}&api_key=DEMO_KEY`);
    return Object.values(r.near_earth_objects).flat().map(o=>{const c=o.close_approach_data[0];return{n:o.name.replace(/[()]/g,'').trim(),l:+c.miss_distance.lunar,k:Math.round(+c.relative_velocity.kilometers_per_hour),m:Math.round(o.estimated_diameter.meters.estimated_diameter_max),h:o.is_potentially_hazardous_asteroid,u:o.nasa_jpl_url}})
    .sort((a,b)=>a.l-b.l).slice(0,8).map(o=>({title:'Asteroide '+o.n,text:`Oggi passa a ${o.l.toFixed(1)} distanze lunari, a ${o.k.toLocaleString('it')} km/h. Diametro fino a ${o.m} m${o.h?'. Classificato potenzialmente pericoloso.':'.'}`,url:o.u,w:clamp(o.m/600,.15,1)}))},
- Terra:async()=>(await j('https://eonet.gsfc.nasa.gov/api/v3/events?status=open&limit=12')).events.map(e=>({title:e.title,text:((e.categories[0]||{}).title||'Evento naturale')+', ultimo aggiornamento '+((e.geometry[e.geometry.length-1]||{}).date||'').slice(0,10),url:(e.sources&&e.sources[0]&&e.sources[0].url)||e.link,w:.5})),
+ Terra:async()=>(await j('https://eonet.gsfc.nasa.gov/api/v3/events?status=open&limit=40')).events.sort((a,b)=>/prescribed/i.test(a.title)-/prescribed/i.test(b.title)).slice(0,12).map(e=>({title:e.title.slice(0,46),text:((e.categories[0]||{}).title||'Evento naturale')+', ultimo aggiornamento '+((e.geometry[e.geometry.length-1]||{}).date||'').slice(0,10),url:(e.sources&&e.sources[0]&&e.sources[0].url)||e.link,w:.5})),
  Meteo:async()=>{const r=await j(`https://api.open-meteo.com/v1/forecast?latitude=${CITIES.map(c=>c[1])}&longitude=${CITIES.map(c=>c[2])}&current=temperature_2m,wind_speed_10m,weather_code`);
    return (Array.isArray(r)?r:[r]).map((o,i)=>({title:`${CITIES[i][0]} ${Math.round(o.current.temperature_2m)}°C`,text:`${WX(o.current.weather_code)}, vento a ${Math.round(o.current.wind_speed_10m)} km/h`,url:'https://open-meteo.com',w:clamp(Math.abs(o.current.temperature_2m-15)/30,.15,1)}))},
  Terremoti:async()=>(await j('https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_day.geojson')).features.sort((a,b)=>b.properties.mag-a.properties.mag).slice(0,10)
@@ -122,19 +122,28 @@ const tex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;con
   r.addColorStop(0,'#fff');r.addColorStop(.25,'#ffffffaa');r.addColorStop(1,'#fff0');g.fillStyle=r;g.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
 
 /* polvere: nebulosa -> gruppi per fonte -> alone dei dati */
-const N=16000,neb=new Float32Array(N*3),gal=new Float32Array(N*3),gra=new Float32Array(N*3),cur=new Float32Array(N*3),loc=new Float32Array(N*3),lr=new Float32Array(N);
-const cb=new Float32Array(N*3),cg=new Float32Array(N*3),cc=new Float32Array(N*3),delay=new Float32Array(N),phase=new Float32Array(N);
+const N=16000,neb=new Float32Array(N*3),gal=new Float32Array(N*3),gra=new Float32Array(N*3),loc=new Float32Array(N*3),lr=new Float32Array(N);
+const cb=new Float32Array(N*3),cg=new Float32Array(N*3),dpA=new Float32Array(N*2);
 const col=new THREE.Color();
 for(let i=0;i<N;i++){let x,y,z;
-  if(Math.random()<0.78){const arm=Math.floor(Math.random()*3),r=Math.pow(Math.random(),0.75)*1.8,th=arm*2.094+r*2.6+randn()*0.22;x=r*Math.cos(th);z=r*Math.sin(th);y=randn()*0.1*(1.2-r/2)}
-  else{x=randn()*0.7;y=randn()*0.35;z=randn()*0.7}
-  neb.set([x,y,z],i*3);col.setHSL(0.56+0.18*Math.hypot(x,z)/1.8,0.9,0.26+Math.random()*0.32);cb.set([col.r,col.g,col.b],i*3);
+  if(Math.random()<0.78){const arm=Math.floor(Math.random()*3),r=Math.pow(Math.random(),0.75)*1.8,th=arm*2.094+r*2.6+randn()*0.22;x=r*Math.cos(th);z=r*Math.sin(th);y=randn()*0.2*(1.2-r/2)}
+  else{x=randn()*0.8;y=randn()*0.5;z=randn()*0.8}
+  neb.set([x,y,z],i*3);col.setHSL(0.52+0.24*Math.hypot(x,z)/1.8,0.85,0.3+Math.random()*0.3);cb.set([col.r,col.g,col.b],i*3);
   const arm=Math.floor(Math.random()*3),r=Math.pow(Math.random(),0.7),th=arm*2.094+r*5.5+randn()*0.16;
-  loc.set([r*Math.cos(th),randn()*0.07*(1-r*0.6),r*Math.sin(th)],i*3);lr[i]=r;delay[i]=Math.random();phase[i]=Math.random()*6.283}
-cur.set(neb);
-const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(cur,3));geo.setAttribute('color',new THREE.BufferAttribute(cc,3));
-const mat=new THREE.PointsMaterial({size:0.032,map:tex,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
-group.add(new THREE.Points(geo,mat));
+  loc.set([r*Math.cos(th),randn()*0.07*(1-r*0.6),r*Math.sin(th)],i*3);lr[i]=r;dpA[i*2]=Math.random();dpA[i*2+1]=Math.random()*6.283}
+const geo=new THREE.BufferGeometry(),aGal=new THREE.BufferAttribute(gal,3),aGra=new THREE.BufferAttribute(gra,3),aCg=new THREE.BufferAttribute(cg,3);
+geo.setAttribute('position',new THREE.BufferAttribute(neb,3));geo.setAttribute('aGal',aGal);geo.setAttribute('aGra',aGra);geo.setAttribute('aCg',aCg);
+geo.setAttribute('aCb',new THREE.BufferAttribute(cb,3));geo.setAttribute('aDP',new THREE.BufferAttribute(dpA,2));
+const dustMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+ uniforms:{uS1:{value:0},uS2:{value:0},uT:{value:0},uSize:{value:0.032},uOp:{value:1},uPR:{value:renderer.getPixelRatio()},uH:{value:innerHeight},uMap:{value:tex}},
+ vertexShader:`attribute vec3 aGal;attribute vec3 aGra;attribute vec3 aCb;attribute vec3 aCg;attribute vec2 aDP;
+uniform float uS1,uS2,uT,uSize,uPR,uH;varying vec3 vC;
+void main(){float e1=smoothstep(0.,1.,clamp(uS1*1.5-aDP.x*.5,0.,1.));float e2=smoothstep(0.,1.,uS2);float a=.01*(1.+e1*3.);
+vec3 p=position+(aGal-position)*e1+vec3(sin(uT*1.3+aDP.y),cos(uT*1.1+aDP.y),sin(uT*1.3+aDP.y))*a;
+p+=(aGra-aGal)*e2*e1;vC=mix(aCb,aCg,smoothstep(0.,1.,uS1));
+vec4 mv=modelViewMatrix*vec4(p,1.);gl_PointSize=uSize*uPR*(uH*.5)/(-mv.z);gl_Position=projectionMatrix*mv;}`,
+ fragmentShader:`uniform sampler2D uMap;uniform float uOp;varying vec3 vC;void main(){gl_FragColor=vec4(vC,uOp)*texture2D(uMap,gl_PointCoord);}`});
+const dust=new THREE.Points(geo,dustMat);dust.frustumCulled=false;group.add(dust);
 const CAP=300,ECAP=900,npos=new Float32Array(CAP*3),ncol=new Float32Array(CAP*3),epos=new Float32Array(ECAP*6),ecol=new Float32Array(ECAP*6);
 const ngeo=new THREE.BufferGeometry();ngeo.setAttribute('position',new THREE.BufferAttribute(npos,3));ngeo.setAttribute('color',new THREE.BufferAttribute(ncol,3));
 const npts=new THREE.Points(ngeo,new THREE.PointsMaterial({size:0.22,map:tex,vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));npts.frustumCulled=false;group.add(npts);
@@ -170,7 +179,7 @@ function rebuild(){
     const x=loc[i*3],y=loc[i*3+1],z=loc[i*3+2],[a,b]=tilt[c],y1=y*Math.cos(a)-z*Math.sin(a),z1=y*Math.sin(a)+z*Math.cos(a),x2=x*Math.cos(b)-y1*Math.sin(b),y2=x*Math.sin(b)+y1*Math.cos(b),g=fc[c],r=R[c];
     gal.set([g[0]+x2*r,g[1]+y2*r,g[2]+z1*r],i*3);gra.set([cen[c][0]+x2*r*0.45,cen[c][1]+y2*r*0.45,cen[c][2]+z1*r*0.45],i*3);
     const k=lr[i];col.setHSL(hueOf(folders[c])+(1-k)*0.02,1-(1-k)*0.5,0.3+(1-k)*0.45+Math.random()*0.12);cg.set([col.r,col.g,col.b],i*3)}
-  renderUI();
+  aGal.needsUpdate=true;aGra.needsUpdate=true;aCg.needsUpdate=true;renderUI();
 }
 
 /* ---------- interfaccia ---------- */
@@ -210,18 +219,24 @@ let hp=[{pinch:false},{pinch:false}],grab=null,zref=null;
 const HC=[0,1].map(()=>{const d=document.createElement('div');d.className='hc';document.body.appendChild(d);return d});
 function clickAt(x,y){const e=document.elementFromPoint(x,y),b=e&&e.closest&&e.closest('.it,button');if(b)b.click();else pick(x,y)}
 const mapP=p=>[clamp((1-p.x-0.5)*1.4+0.5,0,1)*innerWidth,clamp((p.y-0.5)*1.4+0.5,0,1)*innerHeight];
-const sm=(o,n)=>o===undefined?n:o+(n-o)*0.45;
+const sm=(o,n)=>{if(o===undefined)return n;return o+(n-o)*clamp(0.2+Math.abs(n-o)/90,0.2,0.85)};
+let lastHands=0;
 function onResults(res){
-  const hs=res.multiHandLandmarks||[],g=$('cam').getContext('2d');
+  const hs=res.multiHandLandmarks||[],g=$('cam').getContext('2d'),now=performance.now();
   g.save();g.scale(-1,1);g.drawImage(res.image,-200,0,200,150);g.restore();
   g.fillStyle='#8ef';for(const h of hs)for(const p of h){g.beginPath();g.arc((1-p.x)*200,p.y*150,2,0,6.3);g.fill()}
-  hcount=hs.length;HC.forEach((d,i)=>d.style.display=hs[i]?'block':'none');
-  if(!hs.length){hoverPos=null;grab=null;zref=null;hp.forEach(q=>{q.pinch=false;q.zm=false});return}
-  const now=performance.now();
-  hs.forEach((h,i)=>{const sz=Math.hypot(h[0].x-h[9].x,h[0].y-h[9].y)||1,old=hp[i],r=Math.hypot(h[4].x-h[8].x,h[4].y-h[8].y)/sz,r2=Math.hypot(h[4].x-h[12].x,h[4].y-h[12].y)/sz;
-    const pinch=old.pinch?r<0.42:r<0.28,zm=!pinch&&(old.zm?r2<0.42:r2<0.28),[ix,iy]=mapP(h[8]),x=sm(old.x,ix),y=sm(old.y,iy);
+  if(!hs.length){if(now-lastHands<250)return;hcount=0;HC.forEach(d=>d.style.display='none');hoverPos=null;grab=null;zref=null;hp.forEach(q=>{q.pinch=false;q.zm=false;q.vis=false});return}
+  lastHands=now;hcount=hs.length;HC.forEach((d,i)=>d.style.display=hs[i]?'block':'none');
+  hs.forEach((h,i)=>{const sz=Math.hypot(h[0].x-h[9].x,h[0].y-h[9].y)||1,old=hp[i]||{},
+      r=Math.hypot(h[4].x-h[8].x,h[4].y-h[8].y)/sz,r2=Math.hypot(h[4].x-h[12].x,h[4].y-h[12].y)/sz;
+    const wp=old.pinch?r<0.45:r<0.27,wz=!wp&&(old.zm?r2<0.45:r2<0.27);
+    let pinch=!!old.pinch,pc=old.pc||0,zm=!!old.zm,zc=old.zc||0;
+    if(wp!==pinch){if(++pc>=2){pinch=wp;pc=0}}else pc=0;
+    if(wz!==zm){if(++zc>=2){zm=wz;zc=0}}else zc=0;
+    const [tx0,ty0]=mapP(h[8]),[bx,by]=mapP(h[5]);let dx=tx0-bx,dy=ty0-by;const L=Math.hypot(dx,dy)||1;dx/=L;dy/=L;
+    const len=clamp(innerHeight*0.13,70,150),tx=sm(old.tx,tx0),ty=sm(old.ty,ty0),x=sm(old.x,clamp(tx0+dx*len,0,innerWidth)),y=sm(old.y,clamp(ty0+dy*len,0,innerHeight));
     if(zm&&old.zm&&old.y!==undefined)zoom=clamp(zoom*(1+(old.y-y)*0.006),0.5,2.6);
-    hp[i]={pinch,zm,x,y};HC[i].style.left=x+'px';HC[i].style.top=y+'px';HC[i].className='hc'+(pinch?' p':'')});
+    hp[i]={pinch,zm,pc,zc,vis:true,x,y,tx,ty};HC[i].style.left=x+'px';HC[i].style.top=y+'px';HC[i].className='hc'+(pinch?' p':'')});
   for(let i=hs.length;i<2;i++)hp[i]={pinch:false,zm:false};
   if(hs.length===2&&hp[0].pinch&&hp[1].pinch){
     const d=Math.hypot(hp[0].x-hp[1].x,hp[0].y-hp[1].y);if(!zref)zref={d,e:exT};
@@ -234,11 +249,11 @@ function onResults(res){
 }
 $('hd2').onclick=async()=>{const msg=$('msg');msg.textContent='';
   if(typeof Hands==='undefined'){msg.textContent='Libreria di tracciamento non caricata: controlla internet e ricarica.';return}
-  try{const v=$('v');v.srcObject=await navigator.mediaDevices.getUserMedia({video:{width:640,height:480,facingMode:'user'},audio:false});await v.play();
+  try{const v=$('v');v.srcObject=await navigator.mediaDevices.getUserMedia({video:{width:640,height:480,frameRate:{ideal:60},facingMode:'user'},audio:false});await v.play();
     const hands=new Hands({locateFile:f=>`https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/${f}`});
-    hands.setOptions({maxNumHands:2,modelComplexity:1,minDetectionConfidence:.6,minTrackingConfidence:.5});hands.onResults(onResults);
+    hands.setOptions({maxNumHands:2,modelComplexity:1,minDetectionConfidence:.5,minTrackingConfidence:.5});hands.onResults(onResults);
     handsOn=true;$('cam').style.display='block';$('hint').style.display='block';$('hd2').style.display='none';
-    (async function pump(){if(v.readyState>=2)await hands.send({image:v});requestAnimationFrame(pump)})();
+    const pump=async()=>{if(v.readyState>=2)await hands.send({image:v});v.requestVideoFrameCallback?v.requestVideoFrameCallback(pump):requestAnimationFrame(pump)};pump();
   }catch(e){msg.textContent='Camera non accessibile: consenti l’accesso nelle impostazioni del browser.'}};
 
 /* ---------- il filo delle mani: una sola linea sottile ---------- */
@@ -251,7 +266,9 @@ function thread(x1,y1,x2,y2,t){const gr=fg.createLinearGradient(x1,y1,x2,y2);gr.
   const k=(t*0.5)%1;fg.beginPath();fg.arc(x1+(x2-x1)*k,y1+(y2-y1)*k,2,0,6.283);fg.fill()}
 function drawFx(t){
   fg.clearRect(0,0,innerWidth,innerHeight);if(!handsOn||!hcount)return;
-  fg.globalCompositeOperation='lighter';
+  fg.globalCompositeOperation='lighter';fg.lineCap='round';
+  hp.forEach((q,i)=>{if(i<hcount&&q.vis){const gr=fg.createLinearGradient(q.tx,q.ty,q.x,q.y);gr.addColorStop(0,'rgba(255,255,255,.12)');gr.addColorStop(1,'rgba(255,255,255,.95)');
+    fg.strokeStyle=gr;fg.lineWidth=q.pinch?2.2:1.6;fg.shadowColor='#58d4ff';fg.shadowBlur=8;fg.beginPath();fg.moveTo(q.tx,q.ty);fg.lineTo(q.x,q.y);fg.stroke()}});
   const P=[0,1].map(i=>i<hcount&&hp[i].pinch?hp[i]:null);
   if(P[0]&&P[1])thread(P[0].x,P[0].y,P[1].x,P[1].y,t);
   else if(hover>=0&&scr[hover]){const q=P[0]||P[1]||hoverPos;if(q)thread(q.x,q.y,scr[hover][0],scr[hover][1],t)}
@@ -267,22 +284,19 @@ function frame(){
   const s1=clamp(ex/0.5,0,1),s2=clamp((ex-0.5)/0.5,0,1),e2=smooth(0,1,s2),cs=smooth(0,1,s1);
   const sg=Math.round(exT*2);if(sg!==lastSeg){lastSeg=sg;$('thumb').style.transform=`translateX(${sg*100}%)`;
     document.querySelectorAll('#seg button').forEach((b,i)=>b.classList.toggle('on',i===sg));$('stat').textContent=items.length+' dati · '+['insieme','gruppi','dati'][sg]}
-  for(let i=0;i<N;i++){const j2=i*3,e1=smooth(0,1,clamp(s1*1.5-delay[i]*0.5,0,1)),a=0.01*(1+e1*3),sh=Math.sin(t*1.3+phase[i])*a,sh2=Math.cos(t*1.1+phase[i])*a;
-    for(let k=0;k<3;k++){const v=neb[j2+k]+(gal[j2+k]-neb[j2+k])*e1+(k===1?sh2:sh);cur[j2+k]=v+(gra[j2+k]-gal[j2+k])*e2*e1;cc[j2+k]=cb[j2+k]+(cg[j2+k]-cb[j2+k])*cs}}
-  geo.attributes.position.needsUpdate=true;geo.attributes.color.needsUpdate=true;
-  mat.opacity=1-0.82*smooth(0.55,1,ex);mat.size=0.032+0.012*s1-0.01*e2;
+  const U=dustMat.uniforms;U.uS1.value=s1;U.uS2.value=s2;U.uT.value=t;U.uH.value=innerHeight;U.uOp.value=1-0.82*smooth(0.55,1,ex);U.uSize.value=0.032+0.012*s1-0.01*e2;
 
   hover=-1;if(hoverPos){let bd=handsOn?46:36;scr.forEach((q,i)=>{if(!q)return;const d=Math.hypot(q[0]-hoverPos.x,q[1]-hoverPos.y);if(d<bd){bd=d;hover=i}})}
   const si=items.findIndex(n=>n.id===sel),nb=new Set();edges.forEach(([a,b])=>{if(a===si)nb.add(b);if(b===si)nb.add(a)});
   items.forEach((n,i)=>{const o=i*3;for(let k=0;k<3;k++)npos[o+k]=mix(mix(A[i][k],B[i][k],cs),C[i][k],e2);
-    const h=hueOf(n.group);if(i===si)col.setRGB(1,1,1);else if(i===hover)col.setHSL(h,1,0.88);else if(nb.has(i))col.setHSL(h,1,0.75);else col.setHSL(h,0.95,0.42+0.22*n.w);
+    const h=hueOf(n.group);if(i===si)col.setRGB(1,1,1);else if(i===hover)col.setHSL(h,1,0.88);else if(nb.has(i))col.setHSL(h,1,0.75);else col.setHSL(h,0.9,0.56+0.2*n.w);
     ncol.set([col.r,col.g,col.b],o)});
   ngeo.setDrawRange(0,items.length);ngeo.attributes.position.needsUpdate=true;ngeo.attributes.color.needsUpdate=true;
   edges.forEach(([a,b],k)=>{const rel=a===si||b===si;col.setHSL(0.55,0.9,rel?0.85:0.3);
     epos.set([npos[a*3],npos[a*3+1],npos[a*3+2],npos[b*3],npos[b*3+1],npos[b*3+2]],k*6);ecol.set([col.r,col.g,col.b,col.r,col.g,col.b],k*6)});
   egeo.setDrawRange(0,edges.length*2);egeo.attributes.position.needsUpdate=true;egeo.attributes.color.needsUpdate=true;
 
-  group.scale.setScalar((0.95+0.15*ex)*zoom);group.rotation.y=t*0.05+dragY;group.rotation.x=0.35+dragX;group.updateMatrixWorld();
+  group.scale.setScalar((0.95+0.15*ex)*zoom);group.rotation.y=t*0.05+dragY;group.rotation.x=0.95+dragX;group.updateMatrixWorld();
   scr.length=0;const lab=smooth(0.5,0.95,ex);
   items.forEach((n,i)=>{tmp.set(npos[i*3],npos[i*3+1],npos[i*3+2]).applyMatrix4(group.matrixWorld).project(camera);const L=labEls[i];if(!L)return;
     if(tmp.z>1){L.style.display='none';scr[i]=null;return}
