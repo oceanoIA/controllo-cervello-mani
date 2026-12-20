@@ -12,6 +12,10 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000;color:#f2f6ff;fon
 #labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
 .lb{position:absolute;left:0;top:0;white-space:nowrap;color:#d6e8ff;text-shadow:0 0 8px #000,0 0 3px #000;will-change:transform,opacity;font-size:11px}
 .lb .s{display:none;font-weight:400;opacity:.75;font-size:11px;max-width:260px;white-space:normal}
+.lb .t{background:rgba(0,0,0,.5);padding:1px 7px;border-radius:9px}
+.gl{position:absolute;left:0;top:0;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;text-shadow:0 0 10px #000,0 0 4px #000;will-change:transform,opacity;display:none}
+#legend{left:14px;bottom:14px;display:flex;flex-wrap:wrap;gap:6px 14px;padding:9px 16px;border-radius:22px;font-size:11px;max-width:min(560px,60vw)}
+#legend span{display:flex;align-items:center;gap:6px;opacity:.9}#legend i{width:8px;height:8px;border-radius:50%}
 .lb.on{font-size:13px;color:#fff;font-weight:650}.lb.on .s{display:block}
 .glass{position:fixed;z-index:3;background:linear-gradient(150deg,rgba(255,255,255,.12),rgba(255,255,255,.03) 42%,rgba(255,255,255,.055));backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.13);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.38),inset 0 -1px 0 rgba(255,255,255,.07),inset 0 0 30px rgba(255,255,255,.03),0 24px 60px rgba(0,0,0,.7);border-radius:28px}
 #side,#card{backdrop-filter:none;-webkit-backdrop-filter:none;background:linear-gradient(150deg,rgba(255,255,255,.1),rgba(255,255,255,.03) 42%,rgba(255,255,255,.05)),rgba(8,9,13,.8)}
@@ -40,7 +44,7 @@ body.lite .glass{backdrop-filter:none!important;-webkit-backdrop-filter:none!imp
 .chip{align-self:flex-start;font-size:11px;padding:3px 11px;border-radius:999px;background:rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
 #toast{left:50%;transform:translateX(-50%);bottom:60px;padding:10px 18px;border-radius:999px;display:none;white-space:nowrap}
 #stat{position:fixed;right:20px;bottom:16px;font-size:11px;opacity:.5;text-align:right}
-#hint{left:50%;transform:translateX(-50%);bottom:16px;font-size:12px;display:none;padding:9px 16px;border-radius:999px;white-space:nowrap;opacity:.85}
+#hint{left:50%;transform:translateX(-50%);top:68px;font-size:12px;display:none;padding:9px 16px;border-radius:999px;white-space:nowrap;opacity:.85}
 #msg{position:fixed;right:20px;top:70px;max-width:300px;font-size:12px;color:#ffb3b3;z-index:4;text-align:right}
 #cam{right:14px;top:70px;width:200px;height:150px;border-radius:20px;display:none;overflow:hidden;padding:0}
 .hc{position:fixed;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:#fff;box-shadow:0 0 14px rgba(120,220,255,.95),0 0 0 7px rgba(255,255,255,.14);pointer-events:none;z-index:9;display:none;transition:transform .1s,background .1s,box-shadow .1s}
@@ -55,6 +59,7 @@ body.lite .glass{backdrop-filter:none!important;-webkit-backdrop-filter:none!imp
 <section id="card" class="glass"><div class="chip" id="cg"></div><h2 id="ct"></h2><p id="cx"></p>
   <div style="display:flex;gap:8px"><button class="b a" id="cu" style="flex:1">Apri la fonte</button><button class="b" id="cl" style="flex:1">Chiudi</button></div></section>
 <div id="toast" class="glass"></div>
+<div id="legend" class="glass"></div>
 <div id="hint" class="glass">Punta con l’indice · Pizzica: clic e trascina · Medio+pollice: zoom · Due mani che pizzicano: apri e chiudi</div>
 <div id="stat"></div><div id="msg"></div>
 <canvas id="cam" class="glass" width="200" height="150"></canvas><video id="v" playsinline muted style="display:none"></video>
@@ -77,24 +82,24 @@ const dayStr=o=>new Date(Date.now()+o*864e5).toISOString().slice(0,10);
 const WX=c=>c===0?'sereno':c<4?'nuvoloso':c<50?'nebbia':c<70?'pioggia':c<80?'neve':c<90?'rovesci':'temporale';
 const CITIES=[['Roma',41.9,12.5],['Tokyo',35.7,139.7],['New York',40.7,-74],['Sydney',-33.9,151.2],['Reykjavik',64.1,-21.9],['Dubai',25.2,55.3],['Città del Capo',-33.9,18.4],['Mosca',55.8,37.6]];
 const LOAD={
- NASA:async()=>(await j('https://api.nasa.gov/planetary/apod?api_key=DEMO_KEY&count=5')).map(a=>({title:a.title,text:(a.explanation||'').slice(0,190)+'…',url:a.url,w:.7})),
+ NASA:async()=>(await j('https://api.nasa.gov/planetary/apod?api_key=DEMO_KEY&count=4')).map(a=>({title:a.title,text:(a.explanation||'').slice(0,190)+'…',url:a.url,w:.7})),
  Asteroidi:async()=>{const d=dayStr(0),r=await j(`https://api.nasa.gov/neo/rest/v1/feed?start_date=${d}&end_date=${d}&api_key=DEMO_KEY`);
    return Object.values(r.near_earth_objects).flat().map(o=>{const c=o.close_approach_data[0];return{n:o.name.replace(/[()]/g,'').trim(),l:+c.miss_distance.lunar,k:Math.round(+c.relative_velocity.kilometers_per_hour),m:Math.round(o.estimated_diameter.meters.estimated_diameter_max),h:o.is_potentially_hazardous_asteroid,u:o.nasa_jpl_url}})
-   .sort((a,b)=>a.l-b.l).slice(0,8).map(o=>({title:'Asteroide '+o.n,text:`Oggi passa a ${o.l.toFixed(1)} distanze lunari, a ${o.k.toLocaleString('it')} km/h. Diametro fino a ${o.m} m${o.h?'. Classificato potenzialmente pericoloso.':'.'}`,url:o.u,w:clamp(o.m/600,.15,1)}))},
- Terra:async()=>(await j('https://eonet.gsfc.nasa.gov/api/v3/events?status=open&limit=40')).events.sort((a,b)=>/prescribed/i.test(a.title)-/prescribed/i.test(b.title)).slice(0,12).map(e=>({title:e.title.slice(0,46),text:((e.categories[0]||{}).title||'Evento naturale')+', ultimo aggiornamento '+((e.geometry[e.geometry.length-1]||{}).date||'').slice(0,10),url:(e.sources&&e.sources[0]&&e.sources[0].url)||e.link,w:.5})),
+   .sort((a,b)=>a.l-b.l).slice(0,6).map(o=>({title:'Asteroide '+o.n,text:`Oggi passa a ${o.l.toFixed(1)} distanze lunari, a ${o.k.toLocaleString('it')} km/h. Diametro fino a ${o.m} m${o.h?'. Classificato potenzialmente pericoloso.':'.'}`,url:o.u,w:clamp(o.m/600,.15,1)}))},
+ Terra:async()=>(await j('https://eonet.gsfc.nasa.gov/api/v3/events?status=open&limit=40')).events.sort((a,b)=>/prescribed/i.test(a.title)-/prescribed/i.test(b.title)).slice(0,8).map(e=>({title:e.title.slice(0,46),text:((e.categories[0]||{}).title||'Evento naturale')+', ultimo aggiornamento '+((e.geometry[e.geometry.length-1]||{}).date||'').slice(0,10),url:(e.sources&&e.sources[0]&&e.sources[0].url)||e.link,w:.5})),
  Meteo:async()=>{const r=await j(`https://api.open-meteo.com/v1/forecast?latitude=${CITIES.map(c=>c[1])}&longitude=${CITIES.map(c=>c[2])}&current=temperature_2m,wind_speed_10m,weather_code`);
    return (Array.isArray(r)?r:[r]).map((o,i)=>({title:`${CITIES[i][0]} ${Math.round(o.current.temperature_2m)}°C`,text:`${WX(o.current.weather_code)}, vento a ${Math.round(o.current.wind_speed_10m)} km/h`,url:'https://open-meteo.com',w:clamp(Math.abs(o.current.temperature_2m-15)/30,.15,1)}))},
- Terremoti:async()=>(await j('https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_day.geojson')).features.sort((a,b)=>b.properties.mag-a.properties.mag).slice(0,10)
+ Terremoti:async()=>(await j('https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_day.geojson')).features.sort((a,b)=>b.properties.mag-a.properties.mag).slice(0,7)
    .map(f=>({title:'M'+f.properties.mag.toFixed(1)+' '+(f.properties.place||'').replace(/^\d+\s*km\s+\w+\s+of\s+/i,''),text:'Magnitudo '+f.properties.mag.toFixed(1)+', '+Math.round((Date.now()-f.properties.time)/36e5)+' ore fa. '+(f.properties.place||''),url:f.properties.url,w:clamp(f.properties.mag/7,.15,1)})),
- 'Hacker News':async()=>{const ids=(await j('https://hacker-news.firebaseio.com/v0/topstories.json')).slice(0,10);
+ 'Hacker News':async()=>{const ids=(await j('https://hacker-news.firebaseio.com/v0/topstories.json')).slice(0,7);
    return (await Promise.all(ids.map(i=>j(`https://hacker-news.firebaseio.com/v0/item/${i}.json`)))).map(s=>({title:s.title.slice(0,70),text:`${s.score} punti, ${s.descendants||0} commenti`,url:s.url||'https://news.ycombinator.com/item?id='+s.id,w:clamp(s.score/800,.15,1)}))},
  Wikipedia:async()=>{const d=new Date(Date.now()-2*864e5),p=n=>String(n).padStart(2,'0');
    const r=await j(`https://wikimedia.org/api/rest_v1/metrics/pageviews/top/en.wikipedia/all-access/${d.getUTCFullYear()}/${p(d.getUTCMonth()+1)}/${p(d.getUTCDate())}`);
-   return r.items[0].articles.filter(a=>!/^(Main_Page|Special:|Wikipedia:|Portal:|Help:|File:)/.test(a.article)).slice(0,10).map(a=>({title:a.article.replace(/_/g,' '),text:a.views.toLocaleString('it')+' visualizzazioni in un giorno',url:'https://en.wikipedia.org/wiki/'+encodeURIComponent(a.article),w:clamp(Math.log10(a.views)/7,.15,1)}))}
+   return r.items[0].articles.filter(a=>!/^(Main_Page|Special:|Wikipedia:|Portal:|Help:|File:)/.test(a.article)).slice(0,7).map(a=>({title:a.article.replace(/_/g,' '),text:a.views.toLocaleString('it')+' visualizzazioni in un giorno',url:'https://en.wikipedia.org/wiki/'+encodeURIComponent(a.article),w:clamp(Math.log10(a.views)/7,.15,1)}))}
 };
 const DEMO=['Sto caricando i dati veri','Controlla la connessione','NASA, meteo, terremoti, internet'].map(t=>({title:t,text:'Dati di esempio.',group:'Esempio',url:'',w:.4}));
 let items=DEMO.map((x,i)=>({...x,id:i+1})),edges=[],sel=null,ffilter=null,stamp='';
-const CK='mondo-in-diretta-v1';let stIdx=0;
+const CK='mondo-in-diretta-v2';let stIdx=0;
 async function load(force){
   if(!force){try{const c=JSON.parse(localStorage.getItem(CK));if(c&&Date.now()-c.t<18e5){items=c.items;stamp=c.s;rebuild();return}}catch(e){}}
   $('stat').textContent='Carico i dati…';
@@ -147,7 +152,7 @@ const el=new THREE.LineSegments(egeo,new THREE.LineBasicMaterial({transparent:tr
 
 /* ---------- grafo: pochi collegamenti ---------- */
 const STOP=new Set(['about','after','their','which','would','there','other','today','first','being','people','using','where','while','these','those','with','from','that','this','have','what','your','news','asteroide','magnitudo']);
-let A=[],B=[],C=[],folders=[],lsig='',LP=[];let rbc=0,lastKey='';
+let A=[],B=[],C=[],folders=[],lsig='',LP=[];let rbc=0,lastKey='',GC1=[],GC2=[],glabs=[],vis=new Set(),lfc=0;
 function parseEdges(){edges=[];const set=new Set(),add=(a,b)=>{if(a===b)return;const k=Math.min(a,b)+'-'+Math.max(a,b);if(!set.has(k)&&edges.length<ECAP){set.add(k);edges.push([Math.min(a,b),Math.max(a,b)])}};
   const byG={};items.forEach((it,i)=>(byG[it.group]=byG[it.group]||[]).push(i));
   Object.values(byG).forEach(ix=>{ix.sort((a,b)=>items[b].w-items[a].w);for(let k=1;k<Math.min(3,ix.length);k++)add(ix[0],ix[k])});
@@ -156,10 +161,10 @@ function parseEdges(){edges=[];const set=new Set(),add=(a,b)=>{if(a===b)return;c
 function forceLayout(){const n=items.length,P=items.map(x=>{const r=rng(x.id*31+5);return[r()*2-1,r()*2-1,r()*2-1]}),gi=items.map(x=>folders.indexOf(x.group));
   for(let it=0;it<140;it++){const F=P.map(()=>[0,0,0]),cen=folders.map(()=>[0,0,0,0]);
     P.forEach((p,i)=>{const c=cen[gi[i]];c[0]+=p[0];c[1]+=p[1];c[2]+=p[2];c[3]++});
-    for(let i=0;i<n;i++)for(let j2=i+1;j2<n;j2++){const d=[P[i][0]-P[j2][0],P[i][1]-P[j2][1],P[i][2]-P[j2][2]],d2=d[0]*d[0]+d[1]*d[1]+d[2]*d[2]+0.02,f=0.05/d2;for(let k=0;k<3;k++){F[i][k]+=d[k]*f;F[j2][k]-=d[k]*f}}
+    for(let i=0;i<n;i++)for(let j2=i+1;j2<n;j2++){const d=[P[i][0]-P[j2][0],P[i][1]-P[j2][1],P[i][2]-P[j2][2]],d2=d[0]*d[0]+d[1]*d[1]+d[2]*d[2]+0.02,f=0.12/d2;for(let k=0;k<3;k++){F[i][k]+=d[k]*f;F[j2][k]-=d[k]*f}}
     edges.forEach(([a,b])=>{const d=[P[b][0]-P[a][0],P[b][1]-P[a][1],P[b][2]-P[a][2]],l=Math.hypot(d[0],d[1],d[2])||1,f=(l-0.9)*0.04/l;for(let k=0;k<3;k++){F[a][k]+=d[k]*f;F[b][k]-=d[k]*f}});
     P.forEach((p,i)=>{const c=cen[gi[i]];for(let k=0;k<3;k++)p[k]+=(F[i][k]+(c[k]/c[3]-p[k])*0.03-p[k]*0.015)*1.2})}
-  let m=0.01;P.forEach(p=>m=Math.max(m,Math.hypot(...p)));return P.map(p=>p.map(v=>v/m*2.4))}
+  const rs=P.map(p=>Math.hypot(...p)).sort((a,b)=>a-b),m=Math.max(0.01,rs[Math.floor(rs.length*0.9)]||0.01);return P.map(p=>{const q=p.map(v=>v/m*2.3),l=Math.hypot(...q);return l>3.4?q.map(v=>v/l*3.4):q})}
 function rebuild(){rbc++;
   parseEdges();folders=[...new Set(items.map(n=>n.group))];
   const sig=items.map(n=>n.id+n.title).join()+'|'+edges.join(';');if(sig!==lsig){lsig=sig;LP=forceLayout()}
@@ -169,6 +174,7 @@ function rebuild(){rbc++;
   B=items.map(n=>{const c=fc[folders.indexOf(n.group)],r=rng(n.id*77+3);return[c[0]+(r()-.5)*0.9,c[1]+(r()-.5)*0.9,c[2]+(r()-.5)*0.9]});C=LP;
   const cnt=folders.map(f=>items.filter(n=>n.group===f).length),w=cnt.map(c=>1+c),tw=w.reduce((a,b)=>a+b,0);
   const cen=folders.map(f=>{const m=items.map((n,k)=>[n,k]).filter(([n])=>n.group===f),s=[0,0,0];m.forEach(([n,k])=>{for(let q=0;q<3;q++)s[q]+=C[k][q]});return s.map(v=>v/Math.max(1,m.length))});
+  GC1=fc;GC2=cen;
   const R=cnt.map(c=>Math.min(0.95,0.45+0.05*c)),tilt=folders.map((f,i)=>[0.3+i*0.7,i*1.3]);
   for(let i=0;i<N;i++){let t=Math.random()*tw,c=0;while(c<w.length-1&&t>w[c]){t-=w[c];c++}
     const x=loc[i*3],y=loc[i*3+1],z=loc[i*3+2],[a,b]=tilt[c],y1=y*Math.cos(a)-z*Math.sin(a),z1=y*Math.sin(a)+z*Math.cos(a),x2=x*Math.cos(b)-y1*Math.sin(b),y2=x*Math.sin(b)+y1*Math.cos(b),g=fc[c],r=R[c];
@@ -184,6 +190,8 @@ function statTxt(){$('stat').textContent=items.length+' dati'+(stamp?' · aggior
 function renderUI(){
   labels.innerHTML='';labEls=items.map(n=>{const d=document.createElement('div');d.className='lb';d.innerHTML='<span class="t"></span><span class="s"></span>';
     d.firstChild.textContent=n.title;d.lastChild.textContent=n.text.slice(0,90);labels.appendChild(d);return d});
+  glabs=folders.map(f=>{const d=document.createElement('div');d.className='gl';d.textContent=f;d.style.color=`hsl(${hueOf(f)*360} 90% 72%)`;labels.appendChild(d);return d});
+  $('legend').innerHTML=folders.map(f=>`<span><i style="background:hsl(${hueOf(f)*360} 90% 62%);box-shadow:0 0 8px hsl(${hueOf(f)*360} 90% 62%)"></i>${f.replace(/</g,'')}</span>`).join('');
   statTxt();
 }
 function select(id){sel=id;const n=items.find(x=>x.id===id);$('card').style.display=n?'flex':'none';
@@ -268,6 +276,13 @@ function drawFx(t){
 
 /* ---------- rendering ---------- */
 const t0=performance.now(),tmp=new THREE.Vector3();let lastSeg=-1;
+function declutter(si,nb,lab){const idx=[];scr.forEach((q,i)=>{if(q)idx.push(i)});
+  const pr=i=>(i===si||i===hover?3:nb.has(i)?2:1)*10+items[i].w;idx.sort((a,b)=>pr(b)-pr(a));
+  const boxes=[];vis=new Set();
+  idx.forEach(i=>{const big=i===si||i===hover,act=big||nb.has(i);if(!act&&lab<0.4)return;
+    const len=Math.min(items[i].title.length,big?44:34),w=big?280:len*6.4+18,h=big?46:19,x=scr[i][0]+10,y=scr[i][1]-9;
+    for(const b of boxes)if(x<b[0]+b[2]&&x+w>b[0]&&y<b[1]+b[3]&&y+h>b[1])return;
+    boxes.push([x,y,w,h]);vis.add(i)})}
 let qLevel=0,qAcc=0,qN=0,tPrev=performance.now();
 function setQ(l){qLevel=l;const pr=[Math.min(devicePixelRatio,1.5),1.25,1][l];
   renderer.setPixelRatio(pr);renderer.setSize(innerWidth,innerHeight,false);dustMat.uniforms.uPR.value=pr;
@@ -281,7 +296,7 @@ function frame(){
   const s1=clamp(ex/0.5,0,1),s2=clamp((ex-0.5)/0.5,0,1),e2=smooth(0,1,s2),cs=smooth(0,1,s1);
   const sg=Math.round(exT*2);if(sg!==lastSeg){lastSeg=sg;stIdx=sg;$('thumb').style.transform=`translateX(${sg*100}%)`;
     document.querySelectorAll('#seg button').forEach((b,i)=>b.classList.toggle('on',i===sg));statTxt()}
-  const U=dustMat.uniforms;U.uS1.value=s1;U.uS2.value=s2;U.uT.value=t;U.uH.value=innerHeight;U.uOp.value=1-0.82*smooth(0.55,1,ex);U.uSize.value=0.032+0.012*s1-0.01*e2;
+  const U=dustMat.uniforms;U.uS1.value=s1;U.uS2.value=s2;U.uT.value=t;U.uH.value=innerHeight;U.uOp.value=1-0.88*smooth(0.55,1,ex);U.uSize.value=0.032+0.012*s1-0.01*e2;
 
   hover=-1;if(hoverPos){let bd=handsOn?46:36;scr.forEach((q,i)=>{if(!q)return;const d=Math.hypot(q[0]-hoverPos.x,q[1]-hoverPos.y);if(d<bd){bd=d;hover=i}})}
   const si=items.findIndex(n=>n.id===sel),nb=new Set();edges.forEach(([a,b])=>{if(a===si)nb.add(b);if(b===si)nb.add(a)});
@@ -294,17 +309,23 @@ function frame(){
     epos.set([npos[a*3],npos[a*3+1],npos[a*3+2],npos[b*3],npos[b*3+1],npos[b*3+2]],k*6);ecol.set([col.r,col.g,col.b,col.r,col.g,col.b],k*6)});
   egeo.setDrawRange(0,edges.length*2);egeo.attributes.position.needsUpdate=true;egeo.attributes.color.needsUpdate=true;}
 
-  group.scale.setScalar((0.95+0.15*ex)*zoom);group.rotation.y=t*0.05+dragY;group.rotation.x=0.95+dragX;group.updateMatrixWorld();
+  group.scale.setScalar((0.9+0.3*ex)*zoom);group.rotation.y=t*0.05+dragY;group.rotation.x=0.95+dragX;group.updateMatrixWorld();
   scr.length=0;const lab=smooth(0.5,0.95,ex);
-  items.forEach((n,i)=>{tmp.set(npos[i*3],npos[i*3+1],npos[i*3+2]).applyMatrix4(group.matrixWorld).project(camera);const L=labEls[i];if(!L)return;
-    if(tmp.z>1){if(L._d!=='n'){L.style.display='none';L._d='n'}scr[i]=null;return}
-    const x=(tmp.x+1)/2*innerWidth,y=(1-tmp.y)/2*innerHeight,on=i===si||nb.has(i)&&i===hover||i===hover;scr[i]=[x,y];
-    const act=on||i===si,op=act?1:Math.round(lab*80)/100;
-    if(op<0.02){if(L._d!=='n'){L.style.display='none';L._d='n'}return}
+  items.forEach((n,i)=>{tmp.set(npos[i*3],npos[i*3+1],npos[i*3+2]).applyMatrix4(group.matrixWorld).project(camera);
+    scr[i]=tmp.z>1?null:[(tmp.x+1)/2*innerWidth,(1-tmp.y)/2*innerHeight]});
+  if(lfc++%3===0)declutter(si,nb,lab);
+  items.forEach((n,i)=>{const L=labEls[i];if(!L)return;const pt=scr[i];
+    if(!pt||!vis.has(i)){if(L._d!=='n'){L.style.display='none';L._d='n'}return}
+    const act=i===si||i===hover||nb.has(i),op=act?1:Math.round(lab*80)/100;
     if(L._d!=='b'){L.style.display='block';L._d='b'}
-    const cls='lb'+(act?' on':'');if(L._c!==cls){L.className=cls;L._c=cls}
+    const cls='lb'+(i===si||i===hover?' on':'');if(L._c!==cls){L.className=cls;L._c=cls}
     if(L._o!==op){L.style.opacity=op;L._o=op}
-    const lx=Math.round(x+10),ly=Math.round(y-7);if(L._x!==lx||L._y!==ly){L.style.transform=`translate(${lx}px,${ly}px)`;L._x=lx;L._y=ly}});
+    const lx=Math.round(pt[0]+10),ly=Math.round(pt[1]-9);if(L._x!==lx||L._y!==ly){L.style.transform=`translate(${lx}px,${ly}px)`;L._x=lx;L._y=ly}});
+  const ga=smooth(0.2,0.45,ex)*(1-0.4*e2);
+  glabs.forEach((G,g)=>{const c1=GC1[g],c2=GC2[g];if(!c1||!c2)return;
+    tmp.set(mix(c1[0],c2[0],e2),mix(c1[1],c2[1],e2),mix(c1[2],c2[2],e2)).applyMatrix4(group.matrixWorld).project(camera);
+    if(tmp.z>1||ga<0.02){G.style.display='none';return}
+    G.style.display='block';G.style.opacity=ga.toFixed(2);G.style.transform=`translate(${Math.round((tmp.x+1)/2*innerWidth)}px,${Math.round((1-tmp.y)/2*innerHeight-48)}px) translate(-50%,-50%)`});
   drawFx(t);renderer.render(scene,camera);requestAnimationFrame(frame);
 }
 frame();
